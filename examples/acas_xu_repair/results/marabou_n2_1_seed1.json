@@ -1,0 +1,17 @@
+{
+  "network": "N2_1",
+  "specification": "VNN-COMP ACAS Xu property 2, including ties in the unsafe set",
+  "verifier": "Marabou 2.0",
+  "original": {
+    "result": "counterexample",
+    "seconds": 0.5,
+    "nnet_sha256": "2b0df0f036bb0e55cc6889df0e25f45b653e6374c2bdc89335db6172f062742a",
+    "input": [0.6, -0.004369013918755848, 0.08790973496026558, 0.45, -0.45]
+  },
+  "seed_1_export": {
+    "result": "proven",
+    "unsat_sub_boxes": 100,
+    "seconds": 968.4,
+    "nnet_sha256": "997dd26ea46fb8b7b9b772a64b4141618501288d2760cb78ee9de4b31d5c5b31"
+  }
+}

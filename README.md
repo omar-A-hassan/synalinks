@@ -1,3 +1,5 @@
+**Weight Space Programming hackathon entry.** [Read the submission and results](WSP_SUBMISSION.md).
+
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/synalinks-dark.svg">

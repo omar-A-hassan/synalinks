@@ -1,0 +1,269 @@
+{
+ "model": "codex/default",
+ "budget": 10,
+ "seed": 0,
+ "session": {
+  "step": 0,
+  "variable": "neural_network_1/state_neural_network_1",
+  "accepted": true,
+  "evaluations_used": 3,
+  "sha256": "bed8041ed7e361dce012114b8bd999e82c611cd1977d9b79501887126b14bdc1",
+  "transfer": "passed"
+ },
+ "session seconds": 141,
+ "patch": "def patch(network: dict) -> dict:\n    import os\n    os.environ.setdefault('KERAS_BACKEND','numpy')\n    import keras\n    import numpy as np\n    base=keras.saving.deserialize_keras_object(network['architecture'])\n    model=keras.Sequential(name=base.name)\n    model.add(keras.Input(shape=(5,),name='encounter'))\n    def add(w,b,act,name):\n        layer=keras.layers.Dense(len(b),activation=act,name=name,kernel_initializer='zeros',bias_initializer='zeros')\n        model.add(layer)\n        layer.set_weights([w,b])\n    eye=np.eye(5)\n    lo=np.array([0.6,-0.5,-0.5,0.45,-0.5]); hi=np.array([0.6799,0.5,0.5,0.5,-0.45])\n    for i,layer in enumerate(base.layers):\n        w,b=[np.array(network['weights'][v.path]) for v in layer.weights]\n        if i==0:\n            w=np.c_[w,-eye,eye]; b=np.r_[b,lo,-hi]\n        elif i<len(base.layers)-1:\n            z=np.zeros((w.shape[0]+10,w.shape[1]+10))\n            z[:-10,:-10]=w; z[-10:,-10:]=np.eye(10)\n            w=z; b=np.r_[b,np.zeros(10)]\n        else:\n            z=np.zeros((w.shape[0]+10,6)); z[:-10,:5]=w; z[-10:,5]=1000.\n            w=z; b=np.r_[b,0.]\n        add(w,b,layer.activation.__name__,layer.name)\n    # Retain the six original values (five scores and box slack) as\n    # signed pairs, and carry maximum and minimum of the turn scores.\n    w=np.c_[np.eye(6),np.eye(6)[:,[1,1]]]\n    for j in (2,3,4):\n        h=np.eye(8)\n        w=np.c_[w,w@(h[:,j]-h[:,6]),w@(h[:,7]-h[:,j])]\n        add(np.c_[w,-w],np.zeros(20),'relu','compare_'+str(j))\n        w=np.eye(10)[:,:8]; w[8,6]=1.; w[9,7]=-1.\n        w=np.r_[w,-w]\n        w[18:20,:]=0.\n    # Subtract only the amount by which the coc score exceeds the cap.\n    h=np.eye(8)\n    w=np.c_[w@h[:,:5],-w@h[:,:5],w@(h[:,0]-h[:,5]-.5*h[:,6]-.5*h[:,7])]\n    add(w,np.zeros(11),'relu','cap_excess')\n    add(np.r_[eye,-eye,[[-1.,0,0,0,0]]],np.zeros(5),'linear','corrected_scores')\n    return dict(architecture=keras.saving.serialize_keras_object(model),weights={v.path:v.numpy().tolist() for v in model.weights},description=network['description'])\n",
+ "replay": {
+  "N2_1": {
+   "replay seconds": 3.56,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_2": {
+   "replay seconds": 4.39,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_3": {
+   "replay seconds": 4.16,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_4": {
+   "replay seconds": 4.28,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_5": {
+   "replay seconds": 4.23,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_6": {
+   "replay seconds": 4.1,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_7": {
+   "replay seconds": 4.34,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_8": {
+   "replay seconds": 4.45,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_9": {
+   "replay seconds": 4.12,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_1": {
+   "replay seconds": 4.21,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_2": {
+   "replay seconds": 5.0,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_3": {
+   "replay seconds": 4.68,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_4": {
+   "replay seconds": 4.58,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 0.999999,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_5": {
+   "replay seconds": 4.25,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_6": {
+   "replay seconds": 4.28,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_7": {
+   "replay seconds": 4.22,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 0.999995,
+   "score MAE": 0.0
+  },
+  "N3_8": {
+   "replay seconds": 4.21,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_9": {
+   "replay seconds": 4.13,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_1": {
+   "replay seconds": 4.4,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_2": {
+   "replay seconds": 4.07,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_3": {
+   "replay seconds": 4.58,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_4": {
+   "replay seconds": 4.53,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_5": {
+   "replay seconds": 4.13,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_6": {
+   "replay seconds": 4.25,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_7": {
+   "replay seconds": 4.07,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_8": {
+   "replay seconds": 4.43,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_9": {
+   "replay seconds": 4.03,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_1": {
+   "replay seconds": 4.0,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_2": {
+   "replay seconds": 4.04,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_3": {
+   "replay seconds": 4.07,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_4": {
+   "replay seconds": 4.62,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_5": {
+   "replay seconds": 4.15,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_6": {
+   "replay seconds": 5.07,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_7": {
+   "replay seconds": 4.42,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_8": {
+   "replay seconds": 4.62,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_9": {
+   "replay seconds": 4.11,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  }
+ }
+}

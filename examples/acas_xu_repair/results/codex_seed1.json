@@ -1,0 +1,269 @@
+{
+ "model": "codex/default",
+ "budget": 10,
+ "seed": 1,
+ "session": {
+  "step": 0,
+  "variable": "neural_network_1/state_neural_network_1",
+  "accepted": true,
+  "evaluations_used": 3,
+  "sha256": "f47e98ad7650a1c12d4bd719239fb7379a36b65a1250e698444cd02ff17f1019",
+  "transfer": "passed"
+ },
+ "session seconds": 163,
+ "patch": "def patch(network: dict) -> dict:\n    import copy\n    import numpy as np\n    net = copy.deepcopy(network)\n    cfg = net['architecture']['config']\n    layers = [obj for obj in cfg['layers'] if obj['class_name'] == 'Dense']\n    def path(obj):\n        name = obj['config']['name']\n        return next(k[:-6] for k in net['weights'] if k.endswith('/'+name+'/kernel'))\n    lo = np.array([0.6,-0.5,-0.5,0.45,-0.5])\n    hi = np.array([0.6799,0.5,0.5,0.5,-0.45])\n    # Bound the necessary correction in the box by interval propagation.\n    low, high = lo-3e-6, hi+3e-6\n    for obj in layers:\n        p = path(obj)\n        w, b = (np.asarray(net['weights'][p+k],dtype=np.float64) for k in ['kernel','bias'])\n        pos, neg = np.maximum(w,0), np.minimum(w,0)\n        low, high = low@pos+high@neg+b, high@pos+low@neg+b\n        if obj['config']['activation']=='relu':\n            low, high = np.maximum(low,0), np.maximum(high,0)\n    bound = max(1.,2.*(high[0] - min(low[1:])) + 1.)\n    # Carry normalized physical inputs without changing any original hidden units.\n    for i, obj in enumerate(layers):\n        p = path(obj)\n        w, b = (np.asarray(net['weights'][p+k]) for k in ['kernel','bias'])\n        a,d = w.shape\n        v = np.zeros((a+(10 if i else 0),d+10))\n        v[:a,:d] = w\n        if i:\n            v[a:,d:] = np.eye(10)\n            obj['build_config']['input_shape'][-1] += 10\n        else:\n            v[:,d:] = np.concatenate((np.eye(5),-np.eye(5)),axis=1)\n        obj['config']['units'] += 10\n        net['weights'][p+'kernel'] = v.tolist()\n        net['weights'][p+'bias'] = np.r_[b,np.zeros(10)].tolist()\n    template = layers[-1]\n    prefix = path(template).rsplit('/',2)[0]+'/'\n    dim = 15\n    def append(w,b,activation):\n        nonlocal dim\n        obj = copy.deepcopy(template)\n        name = 'phi2_step_'+str(len(cfg['layers']))\n        obj['config'].update(name=name,units=w.shape[1],activation=activation,trainable=False)\n        obj['build_config']['input_shape'] = [None,dim]\n        cfg['layers'].append(obj)\n        net['weights'][prefix+name+'/kernel']=w.tolist()\n        net['weights'][prefix+name+'/bias']=b.tolist()\n        dim=w.shape[1]\n    append(np.concatenate([np.eye(15)[:,:5],-np.eye(15)[:,:5],np.eye(15)[:,5:]], axis=1),np.zeros(20),'relu')\n    def unit(i):\n        z = np.zeros(dim); z[i] = 1\n        return z\n    def pad(x):\n        return np.pad(x,(0,dim-len(x)))\n    def relus(terms, biases):\n        j = dim\n        append(np.column_stack([np.eye(j)] + [pad(t) for t in terms]),np.r_[np.zeros(j),biases],'relu')\n        return [unit(i) for i in range(j,dim)]\n    scores = [unit(i)-unit(i+5) for i in range(5)]\n    coords = [unit(i+10)-unit(i+15) for i in range(5)]\n    upper = lower = scores[1]\n    for s in scores[2:]:\n        m,n = relus([pad(s)-pad(upper),pad(lower)-pad(s)],[0.,0.])\n        upper = pad(upper)+m\n        lower = pad(lower)-n\n    delta, = relus([pad(scores[0])-0.95*upper-0.05*lower],[0.])\n    h = relus([pad(c)*s for c in coords for s in [-1,1]], [b+2e-6 for l,u in zip(lo,hi) for b in [l,-u]])\n    cap, = relus([-1000*bound*sum(h)],[bound])\n    excess, = relus([pad(delta)-cap],[0.])\n    correction, = relus([pad(delta)-excess],[0.])\n    w = np.column_stack([pad(t) for t in scores])\n    w[:,0] += -correction\n    append(w,np.zeros(5),'linear')\n    return net\n",
+ "replay": {
+  "N2_1": {
+   "replay seconds": 0.3,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_2": {
+   "replay seconds": 0.49,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_3": {
+   "replay seconds": 0.4,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_4": {
+   "replay seconds": 0.43,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_5": {
+   "replay seconds": 0.34,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_6": {
+   "replay seconds": 0.34,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_7": {
+   "replay seconds": 0.33,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_8": {
+   "replay seconds": 0.33,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N2_9": {
+   "replay seconds": 0.33,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_1": {
+   "replay seconds": 0.33,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_2": {
+   "replay seconds": 0.34,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_3": {
+   "replay seconds": 0.33,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_4": {
+   "replay seconds": 0.33,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_5": {
+   "replay seconds": 0.33,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_6": {
+   "replay seconds": 0.33,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_7": {
+   "replay seconds": 0.33,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_8": {
+   "replay seconds": 0.35,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N3_9": {
+   "replay seconds": 0.35,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_1": {
+   "replay seconds": 0.51,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_2": {
+   "replay seconds": 0.39,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_3": {
+   "replay seconds": 0.39,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_4": {
+   "replay seconds": 0.63,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_5": {
+   "replay seconds": 0.37,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_6": {
+   "replay seconds": 0.4,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_7": {
+   "replay seconds": 0.38,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_8": {
+   "replay seconds": 0.42,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N4_9": {
+   "replay seconds": 0.37,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_1": {
+   "replay seconds": 0.44,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_2": {
+   "replay seconds": 0.37,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_3": {
+   "replay seconds": 0.38,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_4": {
+   "replay seconds": 0.5,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_5": {
+   "replay seconds": 0.48,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_6": {
+   "replay seconds": 0.45,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_7": {
+   "replay seconds": 0.53,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_8": {
+   "replay seconds": 0.39,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  },
+  "N5_9": {
+   "replay seconds": 0.39,
+   "phi2 counterexamples": 0,
+   "fidelity (domain)": 1.0,
+   "fidelity (phi2 region)": 1.0,
+   "score MAE": 0.0
+  }
+ }
+}
